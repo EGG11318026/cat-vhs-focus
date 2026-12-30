@@ -9,8 +9,8 @@ import {
 } from './sceneTextures.js';
 import { createBookshelfManager } from './bookshelfBooks.js';
 
-const ROOM_GLB_URL = '/models/room.glb';
-const CAT_GLB_URL = '/models/cat.glb';
+const ROOM_GLB_URL = './models/room.glb';
+const CAT_GLB_URL = './models/cat.glb';
 
 // ============================================================================
 // 【寫實貓咪 cat.glb 大小、朝向與底座隱藏微調區】
