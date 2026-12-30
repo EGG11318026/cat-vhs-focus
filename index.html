@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cat &amp; VHS — Cozy Focus Room</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@300;400;500&family=Noto+Sans+TC:wght@300;400;500;600&family=Noto+Serif+TC:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <!-- 100vw x 100vh 滿版 3D 場景畫布 -->
+      <canvas id="scene-canvas" aria-label="Cat & VHS 3D 復古小角落場景"></canvas>
+
+      <!-- 電影感柔和暗角與空氣光暈層（不擋滑鼠互動） -->
+      <div class="cinematic-vignette" aria-hidden="true"></div>
+
+      <!-- ==================== 1. 雜誌風極簡透明頂部導覽列 ==================== -->
+      <header class="editorial-nav">
+        <a href="#studio" class="nav-brand" id="btn-brand-home" aria-label="回到 Cat & VHS 主場景">
+          Cat <em>&amp;</em> VHS
+        </a>
+
+        <nav class="nav-links" role="tablist" aria-label="主導覽選單">
+          <button class="nav-link is-active" data-nav="focus" role="tab" aria-selected="true" type="button">
+            專注
+          </button>
+          <button class="nav-link" data-nav="tasks" role="tab" aria-selected="false" type="button">
+            任務
+          </button>
+          <button class="nav-link" data-nav="logs" role="tab" aria-selected="false" type="button">
+            紀錄
+          </button>
+          <button class="nav-link" data-nav="stats" role="tab" aria-selected="false" type="button">
+            數據
+          </button>
+          <button class="nav-link" data-nav="sound" role="tab" aria-selected="false" type="button">
+            白噪音
+          </button>
+        </nav>
+
+        <div class="nav-actions">
+          <button
+            id="btn-toggle-theme"
+            class="nav-icon-btn"
+            type="button"
+            aria-label="切換白天或夜晚模式"
+            title="切換晝夜模式（或點擊 3D 檯燈）"
+          >
+            <!-- 太陽圖示（白天顯示） -->
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+            </svg>
+            <!-- 月亮圖示（夜晚顯示） -->
+            <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+
+          <button id="btn-open-auth" class="nav-login-pill" type="button">登入</button>
+
+          <div id="nav-user-chip" class="nav-user-chip" hidden>
+            <span id="nav-user-avatar" class="nav-user-avatar" aria-hidden="true"></span>
+            <span id="nav-user-name" class="nav-user-name"></span>
+            <span class="nav-user-divider" aria-hidden="true"></span>
+            <button id="btn-logout" class="nav-logout-btn" type="button">登出</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ==================== 2. 進站電影海報風 Hero 標題（點擊後淡出） ==================== -->
+      <section id="hero-overlay" class="hero-overlay" aria-label="歡迎畫面">
+        <p class="hero-eyebrow">COZY FOCUS ROOM</p>
+        <h1 class="hero-title">Cat <em>&amp;</em> VHS</h1>
+        <p class="hero-subtitle">挑選一捲錄影帶，與貓咪展開安靜的專注時光</p>
+        <button id="btn-enter-studio" class="hero-enter-btn" type="button">
+          <span>ENTER STUDIO</span>
+          <span class="arrow" aria-hidden="true">→</span>
+        </button>
+      </section>
+
+      <!-- ==================== 3. 底部極簡懸浮控制膠囊（Dock / Pill） ==================== -->
+      <div id="bottom-dock-wrap" class="bottom-dock-wrap">
+        <!-- 若有綁定任務，於膠囊上方呈現極輕盈一行字 -->
+        <div id="bound-task-whisper" class="bound-task-whisper" hidden>
+          <span class="whisper-dot" aria-hidden="true"></span>
+          <span id="bound-task-whisper-text" class="whisper-text"></span>
+          <button id="btn-unbind-whisper" class="whisper-close" type="button" title="取消任務綁定" aria-label="取消任務綁定">×</button>
+        </div>
+
+        <div class="dock-pill glass-panel" role="region" aria-label="番茄鐘快速控制列">
+          <div id="timer-readout" class="dock-clock" aria-live="off">25:00</div>
+
+          <div class="dock-controls">
+            <button id="btn-toggle-timer" class="dock-icon-btn" type="button" aria-label="開始或暫停專注" title="開始 / 暫停">
+              <svg class="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+              </svg>
+              <svg class="icon-pause" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+              </svg>
+            </button>
+
+            <button id="btn-reset-timer" class="dock-icon-btn" type="button" aria-label="退帶並重置計時" title="退帶重置">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+            </button>
+
+            <button id="btn-manual-complete" class="dock-icon-btn" type="button" aria-label="手動完成並紀錄專注心得" title="完成並寫下心得">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <span class="dock-divider" aria-hidden="true"></span>
+
+          <div class="dock-tapes" role="group" aria-label="選擇錄影帶時長">
+            <button
+              class="tape-dot is-active"
+              data-mode="focus25"
+              data-tooltip="25m 專注"
+              type="button"
+              aria-label="25 分鐘專注錄影帶"
+              title="25 分鐘專注"
+            >
+              <span class="dot-core dot-coral"></span>
+            </button>
+            <button
+              class="tape-dot"
+              data-mode="sprint45"
+              data-tooltip="45m 衝刺"
+              type="button"
+              aria-label="45 分鐘衝刺錄影帶"
+              title="45 分鐘衝刺"
+            >
+              <span class="dot-core dot-amber"></span>
+            </button>
+            <button
+              class="tape-dot"
+              data-mode="break5"
+              data-tooltip="5m 休息"
+              type="button"
+              aria-label="5 分鐘休息錄影帶"
+              title="5 分鐘休息"
+            >
+              <span class="dot-core dot-sage"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 4. 按需展開的高質感毛玻璃浮層（Drawer） ==================== -->
+      <aside id="editorial-drawer" class="editorial-drawer glass-panel" aria-hidden="true" aria-label="學習管理浮層">
+        <div class="drawer-head">
+          <div>
+            <p id="drawer-eyebrow" class="drawer-eyebrow">STUDY TASKS</p>
+            <h2 id="drawer-title" class="drawer-title">今日任務</h2>
+          </div>
+          <button id="btn-close-drawer" class="drawer-close-btn" type="button" aria-label="關閉面板">×</button>
+        </div>
+
+        <div class="drawer-scroll">
+          <!-- ==================== VIEW A：待辦任務 CRUD ==================== -->
+          <section class="drawer-view" data-view="tasks">
+            <form id="form-add-task" class="editorial-form" novalidate>
+              <div class="inline-field-row">
+                <input
+                  id="input-task-title"
+                  class="line-input"
+                  type="text"
+                  maxlength="60"
+                  placeholder="寫下一個今日想完成的任務..."
+                  required
+                />
+                <select id="select-task-tag" class="line-select" aria-label="任務標籤">
+                  <option value="讀書">讀書</option>
+                  <option value="作業">作業</option>
+                  <option value="創作">創作</option>
+                </select>
+              </div>
+              <div class="form-action-bar">
+                <span id="task-form-error" class="form-error"></span>
+                <button type="submit" class="editorial-btn primary">新增任務</button>
+              </div>
+            </form>
+
+            <div class="editorial-filters">
+              <button class="text-filter task-filter-btn is-active" data-task-filter="all" type="button">全部</button>
+              <button class="text-filter task-filter-btn" data-task-filter="active" type="button">進行中</button>
+              <button class="text-filter task-filter-btn" data-task-filter="done" type="button">已完成</button>
+            </div>
+
+            <ul id="task-list" class="editorial-list"></ul>
+          </section>
+
+          <!-- ==================== VIEW B：專注紀錄與搜尋篩選 ==================== -->
+          <section class="drawer-view" data-view="logs">
+            <div class="logs-top-row">
+              <div class="search-line-wrap">
+                <input
+                  id="input-log-search"
+                  class="line-input"
+                  type="search"
+                  placeholder="搜尋心得、任務或日期..."
+                />
+              </div>
+              <button id="btn-new-note-book" class="editorial-btn primary" type="button">＋ 寫筆記</button>
+            </div>
+
+            <div class="editorial-filters">
+              <button class="text-filter log-tag-chip is-active" data-log-tag="全部" type="button">全部</button>
+              <button class="text-filter log-tag-chip" data-log-tag="讀書" type="button">讀書</button>
+              <button class="text-filter log-tag-chip" data-log-tag="作業" type="button">作業</button>
+              <button class="text-filter log-tag-chip" data-log-tag="創作" type="button">創作</button>
+            </div>
+
+            <ul id="focus-log-list" class="editorial-list"></ul>
+          </section>
+
+          <!-- ==================== VIEW C：學習數據儀表板 ==================== -->
+          <section class="drawer-view" data-view="stats">
+            <div class="editorial-kpi-hero">
+              <div class="kpi-hero-row">
+                <span class="kpi-caption">今日專注總時長</span>
+                <span id="stat-today-sub" class="kpi-meta">目標 120 分</span>
+              </div>
+              <div class="kpi-hero-value">
+                <strong id="stat-today-mins">0</strong>
+                <span>min</span>
+              </div>
+              <div class="hairline-progress">
+                <div id="stat-today-bar" class="hairline-progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="editorial-kpi-split">
+              <div class="kpi-cell">
+                <span class="kpi-caption">已完成任務</span>
+                <strong id="stat-tasks-done" class="kpi-num">0 / 0</strong>
+                <div class="hairline-progress subtle">
+                  <div id="stat-tasks-bar" class="hairline-progress-fill sage" style="width: 0%"></div>
+                </div>
+              </div>
+              <div class="kpi-cell">
+                <span class="kpi-caption">連續專注天數</span>
+                <strong id="stat-streak-days" class="kpi-num">0 天</strong>
+                <span class="kpi-meta">Steady Rhythm</span>
+              </div>
+            </div>
+
+            <div class="editorial-section">
+              <h3 class="editorial-section-title">近七日專注軌跡</h3>
+              <div id="chart-7days" class="editorial-chart"></div>
+            </div>
+
+            <div class="editorial-section">
+              <h3 class="editorial-section-title">最近專注筆記</h3>
+              <ul id="stats-recent-logs" class="recent-editorial-list"></ul>
+            </div>
+          </section>
+
+          <!-- ==================== VIEW D：白噪音控制台 ==================== -->
+          <section class="drawer-view" data-view="sound">
+            <div class="sound-top-bar">
+              <p class="sound-intro">透過 Web Audio 即時合成溫潤環境音，可自由混音。</p>
+              <button id="btn-stop-all-sound" class="text-link-btn" type="button">全部靜音</button>
+            </div>
+
+            <div class="sound-editorial-list">
+              <div class="sound-row">
+                <div class="sound-row-head">
+                  <div>
+                    <strong class="sound-name">窗外下雨聲</strong>
+                    <span class="sound-desc">Soft Pink-Noise Rain</span>
+                  </div>
+                  <label class="editorial-switch">
+                    <input type="checkbox" class="sound-toggle-input" data-sound-channel="rain" />
+                    <span class="editorial-slider"></span>
+                  </label>
+                </div>
+                <div class="sound-range-row">
+                  <input type="range" min="0" max="100" value="45" class="editorial-range sound-volume-slider" data-sound-channel="rain" aria-label="下雨聲音量" />
+                  <span class="sound-pct">45%</span>
+                </div>
+              </div>
+
+              <div class="sound-row">
+                <div class="sound-row-head">
+                  <div>
+                    <strong class="sound-name">電視白噪音</strong>
+                    <span class="sound-desc">Retro CRT Static &amp; Hum</span>
+                  </div>
+                  <label class="editorial-switch">
+                    <input type="checkbox" class="sound-toggle-input" data-sound-channel="tv" />
+                    <span class="editorial-slider"></span>
+                  </label>
+                </div>
+                <div class="sound-range-row">
+                  <input type="range" min="0" max="100" value="28" class="editorial-range sound-volume-slider" data-sound-channel="tv" aria-label="電視白噪音音量" />
+                  <span class="sound-pct">28%</span>
+                </div>
+              </div>
+
+              <div class="sound-row">
+                <div class="sound-row-head">
+                  <div>
+                    <strong class="sound-name">咖啡廳環境音</strong>
+                    <span class="sound-desc">Warm Room Ambience</span>
+                  </div>
+                  <label class="editorial-switch">
+                    <input type="checkbox" class="sound-toggle-input" data-sound-channel="cafe" />
+                    <span class="editorial-slider"></span>
+                  </label>
+                </div>
+                <div class="sound-range-row">
+                  <input type="range" min="0" max="100" value="40" class="editorial-range sound-volume-slider" data-sound-channel="cafe" aria-label="咖啡廳環境音音量" />
+                  <span class="sound-pct">40%</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== VIEW E：手動完成並紀錄心得 ==================== -->
+          <section class="drawer-view" data-view="complete">
+            <p id="complete-log-title" class="complete-lead">紀錄本次專注時光的進度與心得。</p>
+            <form id="form-complete-log" class="editorial-form" novalidate>
+              <label class="editorial-field">
+                <span>科目 / 標籤</span>
+                <select id="complete-log-tag" class="line-select full">
+                  <option value="讀書">讀書</option>
+                  <option value="作業">作業</option>
+                  <option value="創作">創作</option>
+                </select>
+              </label>
+
+              <label class="editorial-field">
+                <span>簡短心得筆記（必填）</span>
+                <textarea
+                  id="complete-log-note"
+                  class="line-textarea"
+                  rows="4"
+                  maxlength="140"
+                  placeholder="剛剛完成了什麼？留下一句溫柔的紀錄..."
+                  required
+                ></textarea>
+              </label>
+
+              <div id="complete-log-error" class="form-error"></div>
+
+              <div class="complete-actions">
+                <button id="btn-cancel-complete-log" type="button" class="editorial-btn">取消</button>
+                <button type="submit" class="editorial-btn primary">儲存專注紀錄</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </aside>
+
+      <!-- ==================== 5. 會員登入 / 註冊 / 忘記密碼彈窗（Firebase 預留） ==================== -->
+      <div id="auth-modal-backdrop" class="modal-backdrop" aria-hidden="true">
+        <div class="auth-modal glass-panel" role="dialog" aria-modal="true" aria-labelledby="auth-modal-heading">
+          <div class="drawer-head modal-head">
+            <div>
+              <p class="drawer-eyebrow">MEMBER ACCESS</p>
+              <h2 id="auth-modal-heading" class="drawer-title">會員登入</h2>
+            </div>
+            <button id="btn-close-auth" class="drawer-close-btn" type="button" aria-label="關閉彈窗">×</button>
+          </div>
+
+          <div class="editorial-filters auth-tabs" role="tablist">
+            <button class="text-filter auth-tab-btn is-active" data-auth-tab="login" type="button">登入</button>
+            <button class="text-filter auth-tab-btn" data-auth-tab="register" type="button">註冊</button>
+            <button class="text-filter auth-tab-btn" data-auth-tab="reset" type="button">忘記密碼</button>
+          </div>
+
+          <!-- 登入 -->
+          <div class="auth-form-panel is-active" data-auth-panel="login">
+            <button id="btn-google-login" class="google-editorial-btn" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+                <path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 14s.6 4.6 1.6 6.6l3.7-2.8z"/>
+                <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/>
+              </svg>
+              <span>使用 Google 帳號繼續</span>
+            </button>
+
+            <div class="auth-divider"><span>OR EMAIL</span></div>
+
+            <form id="form-auth-login" class="editorial-form" novalidate>
+              <label class="editorial-field">
+                <span>電子信箱</span>
+                <input id="login-email" class="line-input" type="email" placeholder="you@example.com" required />
+              </label>
+              <label class="editorial-field">
+                <span>密碼</span>
+                <input id="login-password" class="line-input" type="password" placeholder="至少 6 個字元" required />
+              </label>
+              <div class="form-error"></div>
+              <button type="submit" class="editorial-btn primary full">登入</button>
+              <div class="auth-footer-links">
+                <button type="button" class="text-link-btn" data-jump-auth-tab="reset">忘記密碼？</button>
+                <button type="button" class="text-link-btn" data-jump-auth-tab="register">建立新帳號</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- 註冊 -->
+          <div class="auth-form-panel" data-auth-panel="register">
+            <form id="form-auth-register" class="editorial-form" novalidate>
+              <label class="editorial-field">
+                <span>暱稱</span>
+                <input id="reg-name" class="line-input" type="text" placeholder="例如：橘貓同學" required />
+              </label>
+              <label class="editorial-field">
+                <span>電子信箱</span>
+                <input id="reg-email" class="line-input" type="email" placeholder="you@example.com" required />
+              </label>
+              <label class="editorial-field">
+                <span>設定密碼</span>
+                <input id="reg-password" class="line-input" type="password" placeholder="至少 6 個字元" required />
+              </label>
+              <label class="editorial-field">
+                <span>確認密碼</span>
+                <input id="reg-confirm" class="line-input" type="password" placeholder="再次輸入密碼" required />
+              </label>
+              <div class="form-error"></div>
+              <button type="submit" class="editorial-btn primary full">建立帳號</button>
+            </form>
+          </div>
+
+          <!-- 忘記密碼 -->
+          <div class="auth-form-panel" data-auth-panel="reset">
+            <form id="form-auth-reset" class="editorial-form" novalidate>
+              <p class="complete-lead">輸入您的註冊電子信箱，我們將寄送重設密碼連結。</p>
+              <label class="editorial-field">
+                <span>註冊電子信箱</span>
+                <input id="reset-email" class="line-input" type="email" placeholder="you@example.com" required />
+              </label>
+              <div class="form-error"></div>
+              <button type="submit" class="editorial-btn primary full">寄送重設密碼信</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 6. 點擊 3D 書架書本彈出的毛玻璃筆記回顧卡片 ==================== -->
+      <div id="book-note-backdrop" class="modal-backdrop" aria-hidden="true">
+        <article class="book-note-card glass-panel" role="dialog" aria-modal="true" aria-labelledby="book-note-heading">
+          <div class="book-note-head">
+            <div class="book-note-meta-top">
+              <span id="book-note-tag" class="tag-label tag-讀書">讀書</span>
+              <span id="book-note-duration" class="book-note-mins">25 min</span>
+            </div>
+            <button id="btn-close-book-note" class="drawer-close-btn" type="button" aria-label="關閉筆記卡片">×</button>
+          </div>
+
+          <p id="book-note-date" class="book-note-date">2026-12-30 · 09:10</p>
+          <h2 id="book-note-heading" class="book-note-title">專注筆記回顧</h2>
+          <p id="book-note-content" class="book-note-body"></p>
+
+          <div class="book-note-foot">
+            <span id="book-note-mode" class="book-note-mode">25 分鐘專注</span>
+            <button id="btn-close-book-note-footer" class="editorial-btn" type="button">放回書架</button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Toast 提示容器 -->
+      <div id="toast-container" class="toast-container" aria-live="polite"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
